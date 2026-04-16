@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug Tracker — Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <div class="navbar-brand">
+        <i class="fa-solid fa-bug"></i>
+        <span>BugTracker Pro</span>
+    </div>
+    <div class="navbar-links">
+        <a th:href="@{/}" class="active"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+        <a th:href="@{/developers}"><i class="fa-solid fa-users"></i> Developers</a>
+        <a th:href="@{/audit}"><i class="fa-solid fa-clock-rotate-left"></i> Audit Log</a>
+        <a th:href="@{/bugs/new}" class="btn-nav-primary"><i class="fa-solid fa-plus"></i> New Bug</a>
+    </div>
+</nav>
+
+<main class="container">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="fa-solid fa-gauge-high"></i> Dashboard</h1>
+        <p class="subtitle" th:text="${filterDesc}">All Bugs</p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card stat-total">
+            <div class="stat-icon"><i class="fa-solid fa-bug"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" th:text="${stats.totalBugs}">0</div>
+                <div class="stat-label">Total Bugs</div>
+            </div>
+        </div>
+        <div class="stat-card stat-open">
+            <div class="stat-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" th:text="${stats.openBugs}">0</div>
+                <div class="stat-label">Open</div>
+            </div>
+        </div>
+        <div class="stat-card stat-progress">
+            <div class="stat-icon"><i class="fa-solid fa-spinner"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" th:text="${stats.inProgressBugs}">0</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+        </div>
+        <div class="stat-card stat-resolved">
+            <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" th:text="${stats.resolvedBugs}">0</div>
+                <div class="stat-label">Resolved</div>
+            </div>
+        </div>
+        <div class="stat-card stat-closed">
+            <div class="stat-icon"><i class="fa-solid fa-lock"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" th:text="${stats.closedBugs}">0</div>
+                <div class="stat-label">Closed</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Row -->
+    <div class="filters-bar">
+        <div class="filter-group">
+            <span class="filter-label"><i class="fa-solid fa-filter"></i> Filter by Status:</span>
+            <a th:href="@{/}" th:classappend="${selectedStatus == null && selectedDeveloper == null} ? 'active' : ''">All</a>
+            <a th:each="s : ${statuses}"
+               th:href="@{/(status=${s})}"
+               th:text="${s.name()}"
+               th:classappend="${selectedStatus == s} ? 'active' : ''">STATUS</a>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label"><i class="fa-solid fa-user"></i> Filter by Developer:</span>
+            <select onchange="filterByDeveloper(this.value)" class="dev-select">
+                <option value="">All Developers</option>
+                <option th:each="dev : ${developers}"
+                        th:value="${dev.id}"
+                        th:text="${dev.name}"
+                        th:selected="${selectedDeveloper == dev.id}">Developer</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Bugs per Developer Summary -->
+    <div class="section-header">
+        <h2><i class="fa-solid fa-chart-bar"></i> Bugs per Developer</h2>
+    </div>
+    <div class="dev-summary-grid">
+        <div th:each="dev : ${developers}" class="dev-summary-card">
+            <div class="dev-avatar" th:text="${#strings.toUpperCase(#strings.substring(dev.name, 0, 1))}">D</div>
+            <div class="dev-info">
+                <div class="dev-name" th:text="${dev.name}">Developer Name</div>
+                <div class="dev-email" th:text="${dev.email}">email@example.com</div>
+            </div>
+            <div class="dev-bug-count">
+                <span th:text="${dev.bugCount}">0</span>
+                <small>bugs</small>
+            </div>
+        </div>
+        <div th:if="${#lists.isEmpty(developers)}" class="no-data">
+            No developers registered yet. <a th:href="@{/developers}">Add developers</a>.
+        </div>
+    </div>
+
+    <!-- Bug Table -->
+    <div class="section-header">
+        <h2><i class="fa-solid fa-list-ul"></i> Bug List</h2>
+        <a th:href="@{/bugs/new}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Report Bug</a>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="bugs-table">
+            <thead>
+                <tr>
+                    <th>#ID</th>
+                    <th>Title</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Assigned To</th>
+                    <th>Jira Ticket</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="bug : ${bugs}">
+                    <td class="id-cell" th:text="'#' + ${bug.id}">1</td>
+                    <td class="title-cell">
+                        <a th:href="@{/bugs/{id}(id=${bug.id})}" th:text="${bug.title}">Bug Title</a>
+                    </td>
+                    <td>
+                        <span th:class="'badge priority-' + ${#strings.toLowerCase(bug.priority.name())}"
+                              th:text="${bug.priority.name()}">MEDIUM</span>
+                    </td>
+                    <td>
+                        <span th:class="'badge status-' + ${#strings.toLowerCase(bug.status.name())}"
+                              th:text="${bug.status.name()}">OPEN</span>
+                    </td>
+                    <td th:text="${bug.developerName != null ? bug.developerName : '— Unassigned —'}">Developer</td>
+                    <td>
+                        <a th:if="${bug.jiraTicketUrl != null}"
+                           th:href="${bug.jiraTicketUrl}"
+                           th:text="${bug.jiraTicketId}"
+                           target="_blank"
+                           class="jira-link">TICKET</a>
+                        <span th:if="${bug.jiraTicketUrl == null}" th:text="${bug.jiraTicketId ?: '—'}">—</span>
+                    </td>
+                    <td th:text="${#temporals.format(bug.createdAt, 'dd MMM yyyy')}">01 Jan 2025</td>
+                    <td class="actions-cell">
+                        <a th:href="@{/bugs/{id}(id=${bug.id})}" class="btn btn-sm btn-view" title="View">
+                            <i class="fa-solid fa-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(bugs)}">
+                    <td colspan="8" class="no-data-row">
+                        <i class="fa-solid fa-circle-check"></i>
+                        No bugs found. Great job! <a th:href="@{/bugs/new}">Report one?</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</main>
+
+<footer class="footer">
+    <p>Bug Tracking System &copy; 2025 — Built with Spring Boot &amp; Thymeleaf</p>
+</footer>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Bug Detail</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="navbar-brand">
+        <i class="fa-solid fa-bug"></i>
+        <span>BugTracker Pro</span>
+    </div>
+    <div class="navbar-links">
+        <a th:href="@{/}"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+        <a th:href="@{/developers}"><i class="fa-solid fa-users"></i> Developers</a>
+        <a th:href="@{/audit}"><i class="fa-solid fa-clock-rotate-left"></i> Audit Log</a>
+        <a th:href="@{/bugs/new}" class="btn-nav-primary"><i class="fa-solid fa-plus"></i> New Bug</a>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="breadcrumb">
+        <a th:href="@{/}">Dashboard</a> <i class="fa-solid fa-chevron-right"></i>
+        <span th:text="'Bug #' + ${bug.id}">Bug</span>
+    </div>
+
+    <div class="detail-layout">
+        <!-- Left: Bug Info -->
+        <div class="detail-main">
+            <div class="detail-header">
+                <div>
+                    <h1 th:text="${bug.title}">Bug Title</h1>
+                    <div class="detail-meta">
+                        <span th:class="'badge priority-' + ${#strings.toLowerCase(bug.priority.name())}"
+                              th:text="${bug.priority.name()}"></span>
+                        <span th:class="'badge status-' + ${#strings.toLowerCase(bug.status.name())}"
+                              th:text="${bug.status.name()}"></span>
+                        <span th:if="${bug.jiraTicketId != null}">
+                            <a th:href="${bug.jiraTicketUrl}" target="_blank" class="jira-badge">
+                                <i class="fa-brands fa-jira"></i>
+                                <span th:text="${bug.jiraTicketId}"></span>
+                            </a>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3><i class="fa-solid fa-align-left"></i> Description</h3>
+                <p class="description-text" th:text="${bug.description}">Description...</p>
+            </div>
+
+            <div th:if="${bug.aiSuggestion != null}" class="detail-section ai-suggestion-box">
+                <h3><i class="fa-solid fa-robot"></i> AI Fix Suggestion</h3>
+                <pre class="suggestion-text" th:text="${bug.aiSuggestion}"></pre>
+            </div>
+
+            <!-- Update Status Form -->
+            <div class="detail-section">
+                <h3><i class="fa-solid fa-arrows-rotate"></i> Update Status</h3>
+                <div class="inline-form">
+                    <select id="statusSelect" class="form-select">
+                        <option th:each="s : ${statuses}"
+                                th:value="${s}"
+                                th:text="${s.name()}"
+                                th:selected="${bug.status == s}">STATUS</option>
+                    </select>
+                    <button onclick="updateStatus()" class="btn btn-primary">
+                        <i class="fa-solid fa-check"></i> Update
+                    </button>
+                </div>
+            </div>
+
+            <!-- Assign Developer Form -->
+            <div class="detail-section">
+                <h3><i class="fa-solid fa-user-check"></i> Assign Developer</h3>
+                <div class="inline-form">
+                    <select id="developerSelect" class="form-select">
+                        <option value="">— Select Developer —</option>
+                        <option th:each="dev : ${developers}"
+                                th:value="${dev.id}"
+                                th:text="${dev.name + ' (' + dev.email + ')'}"
+                                th:selected="${dev.id == bug.developerId}">Developer</option>
+                    </select>
+                    <button onclick="assignDeveloper()" class="btn btn-primary">
+                        <i class="fa-solid fa-user-plus"></i> Assign
+                    </button>
+                </div>
+            </div>
+
+            <!-- Activity History -->
+            <div class="detail-section">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> Activity History</h3>
+                <div id="auditHistory" class="audit-timeline">
+                    <div class="audit-loading">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Loading history...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Sidebar -->
+        <div class="detail-sidebar">
+            <div class="sidebar-card">
+                <h4><i class="fa-solid fa-circle-info"></i> Details</h4>
+                <div class="sidebar-field">
+                    <label>Bug ID</label>
+                    <span th:text="'#' + ${bug.id}"></span>
+                </div>
+                <div class="sidebar-field">
+                    <label>Priority</label>
+                    <span th:class="'badge priority-' + ${#strings.toLowerCase(bug.priority.name())}"
+                          th:text="${bug.priority.name()}"></span>
+                </div>
+                <div class="sidebar-field">
+                    <label>Status</label>
+                    <span th:class="'badge status-' + ${#strings.toLowerCase(bug.status.name())}"
+                          th:text="${bug.status.name()}"></span>
+                </div>
+                <div class="sidebar-field">
+                    <label>Jira Ticket</label>
+                    <span th:if="${bug.jiraTicketId != null}">
+                        <a th:href="${bug.jiraTicketUrl}" target="_blank" th:text="${bug.jiraTicketId}"></a>
+                    </span>
+                    <span th:if="${bug.jiraTicketId == null}">—</span>
+                </div>
+                <div class="sidebar-field">
+                    <label>Assigned To</label>
+                    <span th:text="${bug.developerName ?: '— Unassigned —'}"></span>
+                </div>
+                <div class="sidebar-field">
+                    <label>Developer Email</label>
+                    <span th:text="${bug.developerEmail ?: '—'}"></span>
+                </div>
+                <div class="sidebar-field">
+                    <label>Created</label>
+                    <span th:text="${#temporals.format(bug.createdAt, 'dd MMM yyyy HH:mm')}"></span>
+                </div>
+                <div class="sidebar-field">
+                    <label>Updated</label>
+                    <span th:text="${#temporals.format(bug.updatedAt, 'dd MMM yyyy HH:mm')}"></span>
+                </div>
+            </div>
+
+            <div class="sidebar-actions">
+                <a th:href="@{/}" class="btn btn-outline btn-block">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+                </a>
+                <button onclick="deleteBug()" class="btn btn-danger btn-block">
+                    <i class="fa-solid fa-trash"></i> Delete Bug
+                </button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script th:inline="javascript">
+    const bugId = [[${bug.id}]];
+
+    function updateStatus() {
+        const status = document.getElementById('statusSelect').value;
+        fetch(`/api/bugs/${bugId}/status?status=${status}`, {method: 'PATCH'})
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Status updated to ' + status, 'success');
+                    setTimeout(() => location.reload(), 1000);
+                }
+            });
+    }
+
+    function assignDeveloper() {
+        const devId = document.getElementById('developerSelect').value;
+        if (!devId) return showToast('Please select a developer', 'error');
+        fetch(`/api/bugs/${bugId}/assign/${devId}`, {method: 'PATCH'})
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Bug assigned successfully!', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                }
+            });
+    }
+
+    function loadAuditHistory() {
+        fetch(`/api/audit/bugs/${bugId}`)
+            .then(r => r.json())
+            .then(data => {
+                const container = document.getElementById('auditHistory');
+                if (!data.data || data.data.length === 0) {
+                    container.innerHTML = '<p class="audit-empty">No history yet.</p>';
+                    return;
+                }
+                const actionIcons = {
+                    'BUG_CREATED':       'fa-plus-circle',
+                    'BUG_UPDATED':       'fa-pen',
+                    'BUG_DELETED':       'fa-trash',
+                    'BUG_ASSIGNED':      'fa-user-check',
+                    'BUG_UNASSIGNED':    'fa-user-xmark',
+                    'STATUS_CHANGED':    'fa-arrows-rotate',
+                    'PRIORITY_CHANGED':  'fa-flag',
+                    'JIRA_TICKET_CREATED': 'fa-ticket',
+                };
+                container.innerHTML = data.data.map(log => `
+                    <div class="audit-entry">
+                        <div class="audit-icon">
+                            <i class="fa-solid ${actionIcons[log.action] || 'fa-circle-dot'}"></i>
+                        </div>
+                        <div class="audit-body">
+                            <div class="audit-action">${log.action.replace(/_/g, ' ')}</div>
+                            <div class="audit-details">${log.details || ''}</div>
+                            ${log.oldValue && log.newValue
+                                ? `<div class="audit-diff">
+                                       <span class="diff-old">${log.oldValue}</span>
+                                       <i class="fa-solid fa-arrow-right"></i>
+                                       <span class="diff-new">${log.newValue}</span>
+                                   </div>` : ''}
+                            <div class="audit-meta">
+                                ${log.performedBy || 'System'} &middot;
+                                ${new Date(log.createdAt).toLocaleString()}
+                            </div>
+                        </div>
+                    </div>`).join('');
+            })
+            .catch(() => {
+                document.getElementById('auditHistory').innerHTML =
+                    '<p class="audit-empty">Could not load history.</p>';
+            });
+    }
+
+    // Load audit history on page load
+    loadAuditHistory();
+
+        if (!confirm('Are you sure you want to delete this bug?')) return;
+        fetch(`/api/bugs/${bugId}`, {method: 'DELETE'})
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) window.location.href = '/';
+            });
+    }
+</script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

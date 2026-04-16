@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Error — Bug Tracker</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .error-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 70vh;
+            text-align: center;
+            padding: 2rem;
+        }
+        .error-code {
+            font-size: 96px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+        .error-icon { font-size: 48px; color: #6366f1; margin-bottom: 1rem; }
+        .error-title { font-size: 24px; font-weight: 700; margin-bottom: 0.5rem; }
+        .error-message { color: #94a3b8; margin-bottom: 2rem; max-width: 450px; }
+        .error-actions { display: flex; gap: 1rem; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="navbar-brand">
+        <i class="fa-solid fa-bug"></i>
+        <span>BugTracker Pro</span>
+    </div>
+    <div class="navbar-links">
+        <a th:href="@{/}"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="error-container">
+        <div class="error-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div class="error-code" th:text="${status ?: '500'}">500</div>
+        <div class="error-title" th:text="${error ?: 'Something went wrong'}">Error</div>
+        <p class="error-message" th:text="${message ?: 'An unexpected error occurred. Please try again or return to the dashboard.'}">
+            An unexpected error occurred.
+        </p>
+        <div class="error-actions">
+            <a th:href="@{/}" class="btn btn-primary">
+                <i class="fa-solid fa-house"></i> Go to Dashboard
+            </a>
+            <button onclick="history.back()" class="btn btn-outline">
+                <i class="fa-solid fa-arrow-left"></i> Go Back
+            </button>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

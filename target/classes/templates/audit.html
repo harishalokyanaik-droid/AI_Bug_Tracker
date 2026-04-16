@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Audit Log — Bug Tracker</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="navbar-brand">
+        <i class="fa-solid fa-bug"></i>
+        <span>BugTracker Pro</span>
+    </div>
+    <div class="navbar-links">
+        <a th:href="@{/}"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+        <a th:href="@{/developers}"><i class="fa-solid fa-users"></i> Developers</a>
+        <a th:href="@{/audit}" class="active"><i class="fa-solid fa-clock-rotate-left"></i> Audit Log</a>
+        <a th:href="@{/bugs/new}" class="btn-nav-primary"><i class="fa-solid fa-plus"></i> New Bug</a>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="page-header">
+        <h1><i class="fa-solid fa-clock-rotate-left"></i> Audit Log</h1>
+        <p class="subtitle">Complete history of all actions taken in the system</p>
+    </div>
+
+    <!-- Live feed loaded via JS -->
+    <div class="table-wrapper">
+        <div style="padding: 1rem 1.4rem; border-bottom: 1px solid var(--border); display:flex; align-items:center; gap:1rem;">
+            <input type="text" id="auditSearch" placeholder="Filter by action, bug, or user..."
+                   class="form-input" style="max-width:320px; margin:0;">
+            <span id="auditCount" style="color:var(--text-muted); font-size:13px;"></span>
+        </div>
+        <div id="auditContainer">
+            <div style="padding:2rem; text-align:center; color:var(--text-muted);">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading activity...
+            </div>
+        </div>
+        <div style="padding:1rem 1.4rem; display:flex; gap:8px; align-items:center; border-top:1px solid var(--border);">
+            <button id="prevBtn" onclick="changePage(-1)" class="btn btn-outline btn-sm" disabled>
+                <i class="fa-solid fa-chevron-left"></i> Prev
+            </button>
+            <span id="pageInfo" style="font-size:13px; color:var(--text-muted);"></span>
+            <button id="nextBtn" onclick="changePage(1)" class="btn btn-outline btn-sm">
+                Next <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+</main>
+
+<script>
+    const ACTION_ICONS = {
+        'BUG_CREATED':          { icon: 'fa-plus-circle',     color: '#34d399' },
+        'BUG_UPDATED':          { icon: 'fa-pen',             color: '#60a5fa' },
+        'BUG_DELETED':          { icon: 'fa-trash',           color: '#f87171' },
+        'BUG_ASSIGNED':         { icon: 'fa-user-check',      color: '#a78bfa' },
+        'BUG_UNASSIGNED':       { icon: 'fa-user-xmark',      color: '#fbbf24' },
+        'STATUS_CHANGED':       { icon: 'fa-arrows-rotate',   color: '#60a5fa' },
+        'PRIORITY_CHANGED':     { icon: 'fa-flag',            color: '#fbbf24' },
+        'JIRA_TICKET_CREATED':  { icon: 'fa-ticket',          color: '#818cf8' },
+        'DEVELOPER_CREATED':    { icon: 'fa-user-plus',       color: '#34d399' },
+        'DEVELOPER_DELETED':    { icon: 'fa-user-minus',      color: '#f87171' },
+    };
+
+    let currentPage = 0;
+    let totalPages  = 0;
+    let allEntries  = [];
+
+    function fetchAudit(page) {
+        fetch(`/api/audit?page=${page}&size=30`)
+            .then(r => r.json())
+            .then(data => {
+                allEntries  = data.data.content;
+                totalPages  = data.data.totalPages;
+                currentPage = data.data.number;
+                renderAudit(allEntries);
+                updatePagination(data.data);
+            })
+            .catch(() => {
+                document.getElementById('auditContainer').innerHTML =
+                    '<div style="padding:2rem;text-align:center;color:var(--text-muted)">Could not load audit log.</div>';
+            });
+    }
+
+    function renderAudit(entries) {
+        const container = document.getElementById('auditContainer');
+        document.getElementById('auditCount').textContent = entries.length + ' entries';
+
+        if (entries.length === 0) {
+            container.innerHTML = '<div style="padding:2rem;text-align:center;color:var(--text-muted)">No activity recorded yet.</div>';
+            return;
+        }
+
+        container.innerHTML = `
+            <table class="bugs-table">
+                <thead>
+                    <tr>
+                        <th>Action</th>
+                        <th>Bug</th>
+                        <th>Details</th>
+                        <th>Change</th>
+                        <th>Performed By</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${entries.map(e => {
+                        const meta = ACTION_ICONS[e.action] || { icon: 'fa-circle-dot', color: '#94a3b8' };
+                        const diff = (e.oldValue && e.newValue)
+                            ? `<span class="diff-old">${e.oldValue}</span>
+                               <i class="fa-solid fa-arrow-right" style="font-size:10px;color:#94a3b8;margin:0 4px;"></i>
+                               <span class="diff-new">${e.newValue}</span>`
+                            : '—';
+                        return `
+                        <tr>
+                            <td>
+                                <span style="display:flex;align-items:center;gap:8px;">
+                                    <span style="color:${meta.color}">
+                                        <i class="fa-solid ${meta.icon}"></i>
+                                    </span>
+                                    <span style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">
+                                        ${e.action.replace(/_/g,' ')}
+                                    </span>
+                                </span>
+                            </td>
+                            <td style="font-size:13px;">
+                                ${e.bugId
+                                    ? `<a href="/bugs/${e.bugId}" style="color:var(--primary)">#${e.bugId}</a>
+                                       <span style="color:var(--text-muted);font-size:12px;"> ${(e.bugTitle||'').substring(0,30)}</span>`
+                                    : '—'}
+                            </td>
+                            <td style="font-size:13px;color:var(--text-muted);max-width:240px;">${e.details||'—'}</td>
+                            <td style="font-size:12px;">${diff}</td>
+                            <td style="font-size:13px;">${e.performedBy||'System'}</td>
+                            <td style="font-size:12px;color:var(--text-muted);white-space:nowrap;">
+                                ${new Date(e.createdAt).toLocaleString()}
+                            </td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>`;
+    }
+
+    function updatePagination(pageData) {
+        document.getElementById('pageInfo').textContent =
+            `Page ${pageData.number + 1} of ${pageData.totalPages} (${pageData.totalElements} total)`;
+        document.getElementById('prevBtn').disabled = pageData.first;
+        document.getElementById('nextBtn').disabled = pageData.last;
+    }
+
+    function changePage(delta) {
+        fetchAudit(currentPage + delta);
+    }
+
+    // Client-side filter
+    document.getElementById('auditSearch').addEventListener('input', function() {
+        const q = this.value.toLowerCase();
+        if (!q) { renderAudit(allEntries); return; }
+        renderAudit(allEntries.filter(e =>
+            (e.action||'').toLowerCase().includes(q) ||
+            (e.bugTitle||'').toLowerCase().includes(q) ||
+            (e.details||'').toLowerCase().includes(q) ||
+            (e.performedBy||'').toLowerCase().includes(q)
+        ));
+    });
+
+    fetchAudit(0);
+</script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

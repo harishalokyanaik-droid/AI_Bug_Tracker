@@ -1,0 +1,244 @@
+{
+  "info": {
+    "name": "Bug Tracking System API",
+    "description": "Complete API collection for the Bug Tracking System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Bugs",
+      "item": [
+        {
+          "name": "Create Bug",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"NullPointerException on user login\",\n  \"description\": \"When a user tries to log in with no profile image set, a NullPointerException is thrown in UserService.getProfileImage().\",\n  \"priority\": \"CRITICAL\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/bugs", "host": ["{{base_url}}"], "path": ["api", "bugs"] }
+          }
+        },
+        {
+          "name": "Create Bug with Developer Assigned",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Dashboard performance issue\",\n  \"description\": \"Dashboard takes 10+ seconds to load when there are over 500 bugs. Query runs without pagination.\",\n  \"priority\": \"HIGH\",\n  \"developerId\": 1\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/bugs", "host": ["{{base_url}}"], "path": ["api", "bugs"] }
+          }
+        },
+        {
+          "name": "Get All Bugs",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/bugs", "host": ["{{base_url}}"], "path": ["api", "bugs"] }
+          }
+        },
+        {
+          "name": "Get Bug by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/bugs/1", "host": ["{{base_url}}"], "path": ["api", "bugs", "1"] }
+          }
+        },
+        {
+          "name": "Filter Bugs by Status",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/bugs?status=OPEN",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bugs"],
+              "query": [{ "key": "status", "value": "OPEN" }]
+            }
+          }
+        },
+        {
+          "name": "Filter Bugs by Priority",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/bugs?priority=CRITICAL",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bugs"],
+              "query": [{ "key": "priority", "value": "CRITICAL" }]
+            }
+          }
+        },
+        {
+          "name": "Filter Bugs by Developer",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/bugs?developerId=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bugs"],
+              "query": [{ "key": "developerId", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "Update Bug",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated: NullPointerException on login\",\n  \"description\": \"Updated description with more details about the NPE.\",\n  \"priority\": \"HIGH\",\n  \"status\": \"IN_PROGRESS\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/bugs/1", "host": ["{{base_url}}"], "path": ["api", "bugs", "1"] }
+          }
+        },
+        {
+          "name": "Assign Bug to Developer",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/bugs/1/assign/2",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bugs", "1", "assign", "2"]
+            }
+          }
+        },
+        {
+          "name": "Update Bug Status",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{base_url}}/api/bugs/1/status?status=RESOLVED",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bugs", "1", "status"],
+              "query": [{ "key": "status", "value": "RESOLVED" }]
+            }
+          }
+        },
+        {
+          "name": "Search Bugs (keyword + filters)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/bugs/search?keyword=login&priority=CRITICAL&page=0&size=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bugs", "search"],
+              "query": [
+                { "key": "keyword",  "value": "login" },
+                { "key": "priority", "value": "CRITICAL" },
+                { "key": "page",     "value": "0" },
+                { "key": "size",     "value": "10" },
+                { "key": "sortBy",   "value": "createdAt" },
+                { "key": "sortDir",  "value": "desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Unassigned Bugs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/bugs/search?unassigned=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bugs", "search"],
+              "query": [{ "key": "unassigned", "value": "true" }]
+            }
+          }
+        },
+        {
+          "name": "Unassign Bug",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{base_url}}/api/bugs/1/unassign", "host": ["{{base_url}}"], "path": ["api", "bugs", "1", "unassign"] }
+          }
+        },
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/bugs/stats", "host": ["{{base_url}}"], "path": ["api", "bugs", "stats"] }
+          }
+        },
+        {
+          "name": "Delete Bug",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/api/bugs/1", "host": ["{{base_url}}"], "path": ["api", "bugs", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Developers",
+      "item": [
+        {
+          "name": "Create Developer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Johnson\",\n  \"email\": \"alice@example.com\",\n  \"team\": \"Backend\",\n  \"jiraAccountId\": \"jira-alice-001\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/developers", "host": ["{{base_url}}"], "path": ["api", "developers"] }
+          }
+        },
+        {
+          "name": "Get All Developers",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/developers", "host": ["{{base_url}}"], "path": ["api", "developers"] }
+          }
+        },
+        {
+          "name": "Get Developer by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/developers/1", "host": ["{{base_url}}"], "path": ["api", "developers", "1"] }
+          }
+        },
+        {
+          "name": "Get Developer by Email",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/developers/email/alice@example.com",
+              "host": ["{{base_url}}"],
+              "path": ["api", "developers", "email", "alice@example.com"]
+            }
+          }
+        },
+        {
+          "name": "Get Bugs for Developer",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/api/developers/1/bugs", "host": ["{{base_url}}"], "path": ["api", "developers", "1", "bugs"] }
+          }
+        },
+        {
+          "name": "Update Developer",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Johnson\",\n  \"email\": \"alice.updated@example.com\",\n  \"team\": \"Full-Stack\",\n  \"jiraAccountId\": \"jira-alice-001\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/developers/1", "host": ["{{base_url}}"], "path": ["api", "developers", "1"] }
+          }
+        },
+        {
+          "name": "Delete Developer",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/api/developers/1", "host": ["{{base_url}}"], "path": ["api", "developers", "1"] }
+          }
+        }
+      ]
+    }
+  ]
+}
